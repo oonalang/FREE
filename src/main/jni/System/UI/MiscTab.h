@@ -36,10 +36,10 @@ namespace misc_tab
     static const char *const kChangelogTabs[] = {"ADDED", "REMOVED", "FIXED"};
     static const char *const kChangelogIcons[] = {ICON_FA_PLUS, ICON_FA_MINUS, ICON_FA_WRENCH};
     static const char *const kAddedItems[] = {
-        "Added Optimized Fps Lock, 120 Fps In Any Device Supported, Remove Lags",
-        "Separated Weapon, Character, Deadbox, and Misc into real sidebar tabs.",
-        "Added popup focus dimming so the active modal stands out from the rest of the UI.",
-        "Added icons to the Info popup and PHP / Dollars columns to the Pricelist popup."
+        "Added Triggerbot with ADS Only mode and dot crosshair.",
+        "Added equippable blueprints across every tier.",
+        "Added Fast Pickup and Pickup Range.",
+        "Added No Crouch."
     };
     static const char *const kRemovedItems[] = {
         "Removed the old Misc skin toggle list from this page.",
@@ -129,7 +129,7 @@ namespace misc_tab
             ContentGap(3.0f);
         };
 
-        drawLine("DEVELOPER", "SOVEREIGN_RAIKOMODZ", ImVec4(0.96f, 0.97f, 0.99f, 0.96f));
+        drawLine("DEVELOPER", "SHAI FREE", ImVec4(0.96f, 0.97f, 0.99f, 0.96f));
         drawLine("GAME", "CALL OF DUTY: MOBILE", ImVec4(0.96f, 0.97f, 0.99f, 0.96f));
         drawLine("ARCHITECTURE", "ARM64-V8A", ImVec4(0.96f, 0.97f, 0.99f, 0.96f));
         drawLine("ACCESS", "NON-ROOT", ImVec4(0.60f, 0.95f, 0.74f, 0.96f));

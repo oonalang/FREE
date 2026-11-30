@@ -69,7 +69,7 @@ void RenderLicenseInfo(ImDrawList* draw, const ImVec2& startPos)
     if (!userType.empty())
     {
         ImGui::SameLine(0, 15.0f);
-        if (userType == "PREMIUM PAID")
+        if (userType == "SHAI FREE")
         {
             ImGui::TextColored(ImColor(191, 153, 0, 165), ": %s", userType.c_str());
         }
@@ -178,7 +178,7 @@ namespace settings_tab
         };
 
         const std::string expiryLabel = BuildRuntimeExpiryLabel();
-        const ImVec4 subColor = (userType == "PREMIUM PAID")
+        const ImVec4 subColor = (userType == "SHAI FREE")
             ? ImVec4(0.75f, 0.60f, 0.00f, 0.86f)
             : ImVec4(0.00f, 0.80f, 0.00f, 0.86f);
 

@@ -52,6 +52,12 @@ void SaveConfiguration(const std::string& filename) {
     config["ExtraMenu"]["Scope"] = Config.ExtraMenu.Scope;
     config["ExtraMenu"]["Switch"] = Config.ExtraMenu.Switch;
     config["ExtraMenu"]["KineticArmor"] = Config.ExtraMenu.Kinetic;
+    config["ExtraMenu"]["NoCrouch"] = Config.ExtraMenu.NoCrouch;
+    config["ExtraMenu"]["FastPickup"] = Config.ExtraMenu.FastPickup;
+    config["ExtraMenu"]["PickupRange"] = Config.ExtraMenu.PickupRange;
+    config["ExtraMenu"]["Triggerbot"] = Config.ExtraMenu.Triggerbot;
+    config["ExtraMenu"]["TriggerAdsOnly"] = Config.ExtraMenu.TriggerAdsOnly;
+    config["ExtraMenu"]["TriggerDot"] = Config.ExtraMenu.TriggerDot;
 
     config["isJumpAdjustmentEnabled"] = isJumpAdjustmentEnabled;
     config["jumpHeightMultiplier"] = jumpHeightMultiplier;
@@ -122,6 +128,12 @@ bool LoadConfiguration(const std::string& filename) {
             Config.ExtraMenu.Scope = config["ExtraMenu"]["Scope"].get<bool>();
             Config.ExtraMenu.Switch = config["ExtraMenu"]["Switch"].get<bool>();
             Config.ExtraMenu.Kinetic = config["ExtraMenu"]["Kinetic"].get<bool>();
+            if (config["ExtraMenu"].contains("NoCrouch")) Config.ExtraMenu.NoCrouch = config["ExtraMenu"]["NoCrouch"].get<bool>();
+            if (config["ExtraMenu"].contains("FastPickup")) Config.ExtraMenu.FastPickup = config["ExtraMenu"]["FastPickup"].get<bool>();
+            if (config["ExtraMenu"].contains("PickupRange")) Config.ExtraMenu.PickupRange = config["ExtraMenu"]["PickupRange"].get<float>();
+            if (config["ExtraMenu"].contains("Triggerbot")) Config.ExtraMenu.Triggerbot = config["ExtraMenu"]["Triggerbot"].get<bool>();
+            if (config["ExtraMenu"].contains("TriggerAdsOnly")) Config.ExtraMenu.TriggerAdsOnly = config["ExtraMenu"]["TriggerAdsOnly"].get<bool>();
+            if (config["ExtraMenu"].contains("TriggerDot")) Config.ExtraMenu.TriggerDot = config["ExtraMenu"]["TriggerDot"].get<bool>();
         }
 
         if (config.contains("isJumpAdjustmentEnabled"))

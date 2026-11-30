@@ -201,7 +201,7 @@ inline bool RenderWindow(ImTextureID /*backgroundTexture*/ = nullptr) {
 
     bool finished = false;
 
-    if (!ImGui::Begin("##npc_loading", nullptr,
+    if (!ImGui::Begin("##shai_loading", nullptr,
         ImGuiWindowFlags_NoBackground   |
         ImGuiWindowFlags_NoSavedSettings|
         ImGuiWindowFlags_NoScrollbar    |
@@ -297,7 +297,7 @@ inline bool RenderWindow(ImTextureID /*backgroundTexture*/ = nullptr) {
 
     // ── Title area ───────────────────────────────────────────────────────────
     {
-        const char* titleStr = "NPC X LOADING";
+        const char* titleStr = "SHAI FREE LOADING";
         const float  tsz     = (fontTitle == F50) ? 26.0f : fontTitle->FontSize * 1.10f;
         const ImVec2 tSz     = fontTitle->CalcTextSizeA(tsz, FLT_MAX, 0.0f, titleStr);
         const float  tx      = pos.x + (W - tSz.x) * 0.5f;

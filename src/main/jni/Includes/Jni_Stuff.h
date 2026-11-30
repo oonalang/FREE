@@ -1,25 +1,29 @@
 #pragma once
 
 #include "../AstralPrtctn/json.hpp"
-#include "AntiChangePanel.h"
+#include "../Security/LicenseRuntime.h"
+#include "PanelLicense.h"
+#include <limits>
 #include <jni.h>
 #include <curl/curl.h>
 #include <openssl/rsa.h>
 #include <openssl/pem.h>
 #include <openssl/md5.h>
+#include <openssl/ssl.h>
+#include <openssl/x509_vfy.h>
+#include <dirent.h>
+#include <cstdio>
 #include <iomanip>
 #include <sstream>
 #include <ctime>
 
 using json = nlohmann::json;
 extern JavaVM* jvm;
-std::string g_Token, g_Auth;
-bool bValid = false;
 std::string EXP = " ";
 std::string usedKey = " ";
 std::string mod_status = " ";
 std::string max_dev = " ";
-std::string userType = "PREMIUM PAID";
+std::string userType = " ";
 int keyUserCount = 0;
 time_t expiryTimestamp = 0;
 
@@ -133,17 +137,18 @@ struct MemoryStruct {
 };
 
 static size_t WriteMemoryCallback(void *contents, size_t size, size_t nmemb, void *userp) {
-    size_t realsize = size * nmemb;
-    struct MemoryStruct *mem = (struct MemoryStruct *) userp;
-    
-    mem->memory = (char *) realloc(mem->memory, mem->size + realsize + 1);
-    if (mem->memory == NULL) {
-        return 0;
-    }
-    memcpy(&(mem->memory[mem->size]), contents, realsize);
-    mem->size += realsize;
-    mem->memory[mem->size] = 0;
-    return realsize;
+    constexpr size_t maximumResponse = 32768;
+    auto *mem = static_cast<MemoryStruct *>(userp);
+    if (!mem || (nmemb && size > std::numeric_limits<size_t>::max() / nmemb)) return 0;
+    const size_t count = size * nmemb;
+    if (mem->size > maximumResponse || count > maximumResponse - mem->size) return 0;
+    auto *expanded = static_cast<char *>(realloc(mem->memory, mem->size + count + 1));
+    if (!expanded) return 0;
+    mem->memory = expanded;
+    memcpy(mem->memory + mem->size, contents, count);
+    mem->size += count;
+    mem->memory[mem->size] = '\0';
+    return count;
 }
 
 int ShowSoftKeyboardInput() {
@@ -266,103 +271,203 @@ std::string getClipboard() {
     return result.c_str();
 }
 
-std::string Login(const char *user_key) {
-    JNIEnv *env;
-    jvm->AttachCurrentThread(&env, 0);
-    
-    auto looperClass = env->FindClass("android/os/Looper");
-    auto prepareMethod = env->GetStaticMethodID(looperClass, "prepare", "()V");
-    env->CallStaticVoidMethod(looperClass, prepareMethod);
-    
-    jclass activityThreadClass = env->FindClass("android/app/ActivityThread");
-    jfieldID sCurrentActivityThreadField = env->GetStaticFieldID(activityThreadClass, "sCurrentActivityThread", "Landroid/app/ActivityThread;");
-    jobject sCurrentActivityThread = env->GetStaticObjectField(activityThreadClass, sCurrentActivityThreadField);
-    
-    jfieldID mInitialApplicationField = env->GetFieldID(activityThreadClass, "mInitialApplication", "Landroid/app/Application;");
-    jobject mInitialApplication = env->GetObjectField(sCurrentActivityThread, mInitialApplicationField);
-    
-    std::string hwid = user_key;
-    hwid += GetAndroidID(env, mInitialApplication);
-    hwid += GetDeviceModel(env);
-    hwid += GetDeviceBrand(env);
-    std::string UUID = GetDeviceUniqueIdentifier(env, hwid.c_str());
-    jvm->DetachCurrentThread();
-    std::string errMsg;
-	usedKey = user_key;  
-    
-	if (isVipKey(user_key)) {  
-        userType = "PREMIUM PAID";  
-    } else {  
-        userType = "PREMIUM PAID";  
-    }  
-	
-    struct MemoryStruct chunk{};
-    chunk.memory = (char *) malloc(1);
-    chunk.size = 0;
-    
-    CURL *curl;
-    CURLcode res;
-    curl = curl_easy_init();
-    
-    if (curl) {
-        std::string api_url = oxorany("https://vxnpc02.x10.mx/connect");
-        curl_easy_setopt(curl, CURLOPT_URL, api_url.c_str());
-        curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-        curl_easy_setopt(curl, CURLOPT_DEFAULT_PROTOCOL, "https");
-        
-        struct curl_slist *headers = NULL;
-        headers = curl_slist_append(headers, "Content-Type: application/x-www-form-urlencoded");
-        
-        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-        char data[4096];
-        sprintf(data, "game=CODMGR&user_key=%s&serial=%s", user_key, UUID.c_str());
-        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, data);
-        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteMemoryCallback);
-        curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *) &chunk);
-        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
-        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
-        
-        res = curl_easy_perform(curl);
-        if (res == CURLE_OK) {
-            try {
-                json result = json::parse(chunk.memory);
-                if (result["status"] == true) {
-                    std::string token = result["data"]["token"].get<std::string>();
-                    time_t rng = result["data"]["rng"].get<time_t>();
-					
-					EXP = result["data"]["EXP"].get<std::string>();  
-                               
-                    expiryTimestamp = parseExpiryDate(EXP);  
-					
-                    if (rng + 30 > time(0)) {
-                        std::string auth = "CODMGR";
-                        auth += "-";
-                        auth += user_key;
-                        auth += "-";
-                        auth += UUID;
-                        auth += "-";
-                        auth += "Vm8Lk7Uj2JmsjCPVPVjrLa7zgfx3uz9E";
-                        
-                        std::string outputAuth = CalcMD5(auth);
-                        g_Token = token;
-                        g_Auth = outputAuth;
-                        bValid = g_Token == g_Auth;
-                    }
-                } else {
-                    errMsg = result["reason"].get<std::string>();
-                }
-            } catch (json::exception &e) {
-                errMsg = "{";
-                errMsg += e.what();
-                errMsg += "}\n{";
-                errMsg += chunk.memory;
-                errMsg += "}";
-            }
+
+
+static bool BuildLicenseSerial(const char *userKey, std::string &serial) {
+    if (!jvm || !userKey) return false;
+    JNIEnv *env = nullptr;
+    const jint status = jvm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
+    const bool attached = status == JNI_EDETACHED;
+    if (attached && jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) return false;
+    if (!attached && status != JNI_OK) return false;
+    if (!env) return false;
+    if (env->PushLocalFrame(32) < 0) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (attached) jvm->DetachCurrentThread();
+        return false;
+    }
+    const bool success = [&]() -> bool {
+        const auto copyString = [&](jstring text, std::string &out) -> bool {
+            if (!text || env->ExceptionCheck()) return false;
+            const char *value = env->GetStringUTFChars(text, nullptr);
+            if (!value) return false;
+            out = value;
+            env->ReleaseStringUTFChars(text, value);
+            return !env->ExceptionCheck();
+        };
+        jclass threadClass = env->FindClass("android/app/ActivityThread");
+        if (!threadClass) return false;
+        jfieldID threadField = env->GetStaticFieldID(threadClass, "sCurrentActivityThread", "Landroid/app/ActivityThread;");
+        if (!threadField) return false;
+        jobject thread = env->GetStaticObjectField(threadClass, threadField);
+        jfieldID appField = env->GetFieldID(threadClass, "mInitialApplication", "Landroid/app/Application;");
+        if (!thread || !appField) return false;
+        jobject application = env->GetObjectField(thread, appField);
+        jclass contextClass = env->FindClass("android/content/Context");
+        if (!application || !contextClass) return false;
+        jmethodID resolverMethod = env->GetMethodID(contextClass, "getContentResolver", "()Landroid/content/ContentResolver;");
+        if (!resolverMethod) return false;
+        jobject resolver = env->CallObjectMethod(application, resolverMethod);
+        jclass secureClass = env->FindClass("android/provider/Settings$Secure");
+        if (!resolver || !secureClass || env->ExceptionCheck()) return false;
+        jmethodID getString = env->GetStaticMethodID(secureClass, "getString", "(Landroid/content/ContentResolver;Ljava/lang/String;)Ljava/lang/String;");
+        if (!getString) return false;
+        jstring androidIdKey = env->NewStringUTF("android_id");
+        if (!androidIdKey) return false;
+        auto androidId = static_cast<jstring>(env->CallStaticObjectMethod(secureClass, getString, resolver, androidIdKey));
+        jclass buildClass = env->FindClass("android/os/Build");
+        if (!buildClass || env->ExceptionCheck()) return false;
+        jfieldID modelField = env->GetStaticFieldID(buildClass, "MODEL", "Ljava/lang/String;");
+        jfieldID brandField = env->GetStaticFieldID(buildClass, "BRAND", "Ljava/lang/String;");
+        if (!modelField || !brandField) return false;
+        auto model = static_cast<jstring>(env->GetStaticObjectField(buildClass, modelField));
+        auto brand = static_cast<jstring>(env->GetStaticObjectField(buildClass, brandField));
+        std::string androidIdValue, modelValue, brandValue;
+        if (!copyString(androidId, androidIdValue) || androidIdValue.empty() ||
+            !copyString(model, modelValue) || !copyString(brand, brandValue)) return false;
+        const std::string seed = std::string(userKey) + androidIdValue + modelValue + brandValue;
+        jclass uuidClass = env->FindClass("java/util/UUID");
+        if (!uuidClass) return false;
+        jmethodID fromBytes = env->GetStaticMethodID(uuidClass, "nameUUIDFromBytes", "([B)Ljava/util/UUID;");
+        jmethodID toString = env->GetMethodID(uuidClass, "toString", "()Ljava/lang/String;");
+        if (!fromBytes || !toString || seed.size() > static_cast<size_t>(std::numeric_limits<jsize>::max())) return false;
+        jbyteArray bytes = env->NewByteArray(static_cast<jsize>(seed.size()));
+        if (!bytes) return false;
+        env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(seed.size()), reinterpret_cast<const jbyte *>(seed.data()));
+        if (env->ExceptionCheck()) return false;
+        jobject uuid = env->CallStaticObjectMethod(uuidClass, fromBytes, bytes);
+        if (!uuid || env->ExceptionCheck()) return false;
+        auto value = static_cast<jstring>(env->CallObjectMethod(uuid, toString));
+        return copyString(value, serial) && !serial.empty();
+    }();
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->PopLocalFrame(nullptr);
+    if (attached) jvm->DetachCurrentThread();
+    return success;
+}
+
+
+
+inline CURLcode LoadAndroidTrustStore(CURL *  , void *sslContext, void *
+) {
+    auto *context = static_cast<SSL_CTX *>(sslContext);
+    X509_STORE *store = context ? SSL_CTX_get_cert_store(context) : nullptr;
+    if (!store) return CURLE_SSL_CACERT;
+
+
+    const char *directories[] = {"/apex/com.android.conscrypt/cacerts",
+                                 "/system/etc/security/cacerts"};
+    std::size_t loaded = 0;
+    for (const char *directory : directories) {
+        DIR *dir = opendir(directory);
+        if (!dir) continue;
+        while (dirent *entry = readdir(dir)) {
+            if (entry->d_name[0] == '.') continue;
+            const std::string path = std::string(directory) + "/" + entry->d_name;
+            FILE *file = std::fopen(path.c_str(), "rb");
+            if (!file) continue;
+            X509 *certificate = PEM_read_X509(file, nullptr, nullptr, nullptr);
+            std::fclose(file);
+            if (!certificate) continue;
+            if (X509_STORE_add_cert(store, certificate) == 1) ++loaded;
+            X509_free(certificate);
+        }
+        closedir(dir);
+    }
+    return loaded > 0 ? CURLE_OK : CURLE_SSL_CACERT;
+}
+
+static license::Response FetchLicense(const license::Request& request) {
+    license::Response response;
+    MemoryStruct chunk{};
+    chunk.memory=static_cast<char*>(malloc(1));
+    if(!chunk.memory) {response.error="Out of memory";return response;}
+    chunk.memory[0]='\0';
+    CURL* curl=curl_easy_init();
+    if(!curl) {free(chunk.memory);response.error="Unable to initialize connection";return response;}
+    curl_slist* headers=curl_slist_append(nullptr,"Content-Type: application/x-www-form-urlencoded");
+    char* key=curl_easy_escape(curl,request.key.c_str(),0);
+    char* serial=curl_easy_escape(curl,request.serial.c_str(),0);
+    if(!headers||!key||!serial) {
+        if(key) curl_free(key);
+        if(serial) curl_free(serial);
+        curl_slist_free_all(headers);curl_easy_cleanup(curl);free(chunk.memory);
+        response.error="Unable to prepare license request";return response;
+    }
+    const std::string body=std::string("protocol=2&game=CODMGR&build=")+license::build+
+        "&user_key="+key+"&serial="+serial+"&nonce="+request.nonce;
+    curl_free(key);curl_free(serial);
+    curl_easy_setopt(curl,CURLOPT_URL,"https://ethnir.x10.mx/connect.php");
+    curl_easy_setopt(curl,CURLOPT_PROTOCOLS,CURLPROTO_HTTPS);
+    curl_easy_setopt(curl,CURLOPT_POST,1L);
+    curl_easy_setopt(curl,CURLOPT_POSTFIELDS,body.c_str());
+    curl_easy_setopt(curl,CURLOPT_POSTFIELDSIZE,static_cast<long>(body.size()));
+    curl_easy_setopt(curl,CURLOPT_HTTPHEADER,headers);
+    curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,WriteMemoryCallback);
+    curl_easy_setopt(curl,CURLOPT_WRITEDATA,&chunk);
+    curl_easy_setopt(curl,CURLOPT_SSL_VERIFYPEER,1L);
+    curl_easy_setopt(curl,CURLOPT_SSL_VERIFYHOST,2L);
+    curl_easy_setopt(curl,CURLOPT_SSL_CTX_FUNCTION,LoadAndroidTrustStore);
+    curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,10L);
+    curl_easy_setopt(curl,CURLOPT_TIMEOUT,25L);
+    curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L);
+    curl_easy_setopt(curl,CURLOPT_FOLLOWLOCATION,0L);
+    const auto result=curl_easy_perform(curl);
+    long status=0;curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&status);
+    if(result!=CURLE_OK||status>=500) {
+        response.failure=license::Failure::Transient;
+        if(result!=CURLE_OK) {
+            response.error=std::string("License connection failed (curl ")+
+                std::to_string(static_cast<int>(result))+"): "+curl_easy_strerror(result);
         } else {
-            errMsg = curl_easy_strerror(res);
+            response.error=std::string("License server unavailable (HTTP ")+std::to_string(status)+")";
+        }
+    } else if(status!=200) {
+        response.error=std::string("License server rejected the request (HTTP ")+std::to_string(status)+")";
+    } else {
+        const auto value=json::parse(chunk.memory,chunk.memory+chunk.size,nullptr,false);
+        if(!value.is_object()||!value.contains("status")||!value["status"].is_boolean()) {
+            response.error="Invalid license response";
+        } else if(!value["status"].get<bool>()) {
+            response.error=value.contains("reason")&&value["reason"].is_string()?value["reason"].get<std::string>():"License rejected";
+            if(response.error.size()>256) response.error="License rejected";
+        } else if(value.contains("data")&&value["data"].is_object()) {
+            const auto& data=value["data"];
+            if(data.contains("payload")&&data["payload"].is_string()&&data.contains("sig")&&data["sig"].is_string()) {
+                response.payload=data["payload"].get<std::string>();response.signature=data["sig"].get<std::string>();
+                response.failure=license::Failure::None;
+            } else response.error="Client and license panel must both support session protocol v2";
+        } else response.error="Invalid license response";
+    }
+    curl_slist_free_all(headers);curl_easy_cleanup(curl);free(chunk.memory);
+    return response;
+}
+
+std::string Login(const char* userKey) {
+    if(!userKey||!*userKey) return "Enter a license key";
+    const std::string input(userKey);
+    const char* whitespace=" \t\n\r\v";
+    const auto first=input.find_first_not_of(whitespace);
+    if(first==std::string::npos) return "Enter a license key";
+    const auto last=input.find_last_not_of(whitespace);
+    const auto key=input.substr(first,last-first+1);
+    std::string serial;
+    if(!BuildLicenseSerial(key.c_str(),serial)) return "Unable to identify this device";
+    const std::string result = license::Authenticate(key,serial,FetchLicense);
+    if (result == "OK") {
+        usedKey = key;
+        userType = "SHAI FREE";
+        const std::uint64_t until = license::LicenseUntil();
+        if (until > 0) {
+            const time_t value = static_cast<time_t>(until);
+            expiryTimestamp = value;
+            std::tm date{};
+            if (gmtime_r(&value, &date)) {
+                char buffer[32] = {};
+                std::strftime(buffer, sizeof(buffer), "%Y-%m-%d", &date);
+                EXP = buffer;
+            }
         }
     }
-    curl_easy_cleanup(curl);
-    jvm->DetachCurrentThread();
-    return bValid ? "OK" : errMsg;
+    return result;
 }

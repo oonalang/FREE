@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
 
 
 	public static String libname = "libZANEV1.so"; 
-	public static String downloadurl = "https://zanexblnk.x10.mx/Farlight/libZANEV1.so"; 
+	public static String downloadurl = "https://ethnir.x10.mx/native/free/libZANEV1.so"; 
 
 	public String GameActivity = "com.tencent.tmgp.cod.CODMainActivity";
 

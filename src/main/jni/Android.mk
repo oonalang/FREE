@@ -79,6 +79,8 @@ FILE_LIST              := $(wildcard $(LOCAL_PATH)/ImGui/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/IL2CppSDKGenerator/IL2Cpp/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/IL2CppSDKGenerator/KittyMemory/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/System/Texture/*.c*)
+FILE_LIST              += $(wildcard $(LOCAL_PATH)/Trigger/*.c*)
+FILE_LIST              += $(wildcard $(LOCAL_PATH)/Security/*.c*)
 FILE_LIST              += $(wildcard $(LOCAL_PATH)/*.c*)
 
 LOCAL_SRC_FILES        := $(FILE_LIST:$(LOCAL_PATH)/%=%) \

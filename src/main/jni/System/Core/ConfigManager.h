@@ -66,6 +66,12 @@ void LoadConfig() {
         else if (key == "ExtraMenu.Parachute") Config.ExtraMenu.Parachute = (valueStr == "1");
         else if (key == "ExtraMenu.Diving") Config.ExtraMenu.Diving = (valueStr == "1");
         else if (key == "ExtraMenu.WallHack") Config.ExtraMenu.WallHack = (valueStr == "1");
+        else if (key == "ExtraMenu.NoCrouch") Config.ExtraMenu.NoCrouch = (valueStr == "1");
+        else if (key == "ExtraMenu.FastPickup") Config.ExtraMenu.FastPickup = (valueStr == "1");
+        else if (key == "ExtraMenu.PickupRange") Config.ExtraMenu.PickupRange = std::stof(valueStr);
+        else if (key == "ExtraMenu.Triggerbot") Config.ExtraMenu.Triggerbot = (valueStr == "1");
+        else if (key == "ExtraMenu.TriggerAdsOnly") Config.ExtraMenu.TriggerAdsOnly = (valueStr == "1");
+        else if (key == "ExtraMenu.TriggerDot") Config.ExtraMenu.TriggerDot = (valueStr == "1");
     }
     file.close();
 }
@@ -112,6 +118,12 @@ void SaveConfig() {
     file << "ExtraMenu.Parachute " << Config.ExtraMenu.Parachute << "\n";
     file << "ExtraMenu.Diving " << Config.ExtraMenu.Diving << "\n";
     file << "ExtraMenu.WallHack " << Config.ExtraMenu.WallHack << "\n";
+    file << "ExtraMenu.NoCrouch " << Config.ExtraMenu.NoCrouch << "\n";
+    file << "ExtraMenu.FastPickup " << Config.ExtraMenu.FastPickup << "\n";
+    file << "ExtraMenu.PickupRange " << Config.ExtraMenu.PickupRange << "\n";
+    file << "ExtraMenu.Triggerbot " << Config.ExtraMenu.Triggerbot << "\n";
+    file << "ExtraMenu.TriggerAdsOnly " << Config.ExtraMenu.TriggerAdsOnly << "\n";
+    file << "ExtraMenu.TriggerDot " << Config.ExtraMenu.TriggerDot << "\n";
     
     file.close();
 }

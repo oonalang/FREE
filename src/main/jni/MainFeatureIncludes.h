@@ -1,6 +1,11 @@
 #pragma once
 
+#include "Security/Access.h"
+#include "Security/LicenseRuntime.h"
 #include "System/Hooks/Feats.h"
+#include "System/Hooks/Pickup.h"
+#include "Trigger/TriggerRuntime.h"
+#include "Trigger/TriggerOverlay.h"
 #include "MythicAttachmentSystem.h"
 #include "System/Core/FileUtils.h"
 #include "System/Core/ConfigManager.h"
@@ -12,6 +17,7 @@
 #include "System/UI/TextureLoader.h"
 #include "System/UI/MiscTab.h"
 #include "System/UI/SkinTab.h"
+#include "BlueprintEquipment.h"
 #include "System/UI/SettingsTab.h"
 #include "System/UI/Keyboard.h"
 #include "System/UI/LoadingAnimation.h"

@@ -29,6 +29,9 @@
 
 #include "MainFeatureIncludes.h"
 
+#include <atomic>
+#include <thread>
+
 
 #include <jni.h>
 #include <android/log.h>
@@ -166,6 +169,7 @@ uintptr_t address = 0;
 std::string md5(std::string s);
 uintptr_t g_il2cpp;
 static bool isMenuVisible = true;
+static void StartLicensedNativeFeatures();
 
 int TABG = 1;
 
@@ -266,6 +270,7 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
         Config.Aim.Target = EAimTarget::Heads;
         Config.Aim.Trigger = EAimTrigger::None;
         Config.Aim.By = EAim::Distance;
+        Config.ExtraMenu.PickupRange = 1.0f;
 
         Config.Bline = 2.0f;
         Config.Pline = 2.0f;
@@ -284,6 +289,12 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
 
     DrawESP(ImGui::GetBackgroundDrawList(), screenWidth, screenHeight, get_dpi());
     floating_info::Render(draw, screenWidth, screenHeight);
+    PhantomTrigger::SetSettings({Config.ExtraMenu.Triggerbot,
+        Config.ExtraMenu.TriggerAdsOnly ? PhantomTrigger::Mode::ADSOnly : PhantomTrigger::Mode::Both,
+        Config.ExtraMenu.TriggerDot});
+    pickup::Publish(Config.ExtraMenu.FastPickup, Config.ExtraMenu.PickupRange);
+    PhantomTrigger::DrawTriggerDot(draw, screenWidth, screenHeight);
+    StartLicensedNativeFeatures();
       
 
 
@@ -451,7 +462,7 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                                   iconCenter + ImVec2(-5.0f, -8.0f),
                                   IM_COL32(235, 240, 242, 255), "N");
 
-                const char* titleText = "NPC EXECUTIVE AUTH";
+                const char* titleText = "SHAI FREE AUTH";
                 draw->AddText(
                     F50 ? F50 : ImGui::GetFont(),
                     17.0f,
@@ -656,7 +667,7 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
             ImGui::SetNextWindowBgAlpha(0.0f);
 
             ImGui::Begin(
-                "@Npc00000000000000000000000000000",
+                "@SHAI_FREE_MENU",
                 nullptr,
                 ImGuiWindowFlags_NoTitleBar |
                 ImGuiWindowFlags_NoBringToFrontOnFocus |
@@ -815,8 +826,8 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
 
                     ImFont *runtimeTitleFont = custom::shell::GetTitleFont();
                     const float runtimeTitleSize = 28.0f;
-                    const char *titleA = "NPC CONTAINER";
-                    const char *titleB = " PREM MODZ";
+                    const char *titleA = "SHAI";
+                    const char *titleB = " FREE";
                     const ImVec2 titleASize = runtimeTitleFont->CalcTextSizeA(runtimeTitleSize, FLT_MAX, 0.0f, titleA);
                     runtimeDrawList->AddText(runtimeTitleFont, runtimeTitleSize,
                         ImVec2(headerMin.x + 56.0f, headerMin.y + 11.0f), IM_COL32(245, 245, 250, 255), titleA);
@@ -1017,6 +1028,9 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                                 custom::Combo("Target By", (int *)&Config.Aim.By, targetBy, IM_ARRAYSIZE(targetBy), -1);
                                 
                                 custom::SliderFloat("FOV Size", &Config.Aim.Cross, 0.0f, 100.0f, "%.0f");
+                                custom::Checkbox("Triggerbot", &Config.ExtraMenu.Triggerbot);
+                                custom::Checkbox("Trigger ADS Only", &Config.ExtraMenu.TriggerAdsOnly);
+                                custom::Checkbox("Trigger Dot", &Config.ExtraMenu.TriggerDot);
                                 EndContentChild(right);
                             }
                             custom::EndGroup();
@@ -1048,6 +1062,8 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                                 custom::Checkbox("Fast Scope", &Config.ExtraMenu.Scope);
                                 custom::Checkbox("Quick Switch", &Config.ExtraMenu.Switch);
                                 custom::Checkbox("Weapon Kinetic", &Config.ExtraMenu.Kinetic);
+                                custom::Checkbox("Fast Pickup", &Config.ExtraMenu.FastPickup);
+                                custom::Checkbox("No Crouch", &Config.ExtraMenu.NoCrouch);
                                 
 								
                                 EndContentChild(left);
@@ -1069,6 +1085,8 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                                 custom::SliderFloat("SpeedHack", &speedHackMultiplier, 0.5f, 2.0f, "%.1fx");
                                 custom::SliderFloat("High Jump", &jumpHeightMultiplier, 0.5f, 5.0f, "%.2fx");
                                 custom::SliderFloat("MP POV", &MpBsize, 0.0f, 150.0f, "%.1f"); 
+                                if (Config.ExtraMenu.FastPickup)
+                                    custom::SliderFloat("Pickup Range", &Config.ExtraMenu.PickupRange, 1.0f, 3.0f, "%.2f");
                                 EndContentChild(right);
                             }
                             custom::EndGroup();
@@ -1195,10 +1213,16 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
 
                 }
 
-                if (Config.ExtraMenu.WallHack) {
+                const bool licensedFeatures = license::Allows(license::Capability::Features);
+                if (licensedFeatures && Config.ExtraMenu.WallHack) {
                     Patches.A1.Modify();
                 } else {
                     Patches.A1.Restore();
+                }
+                if (licensedFeatures && Config.ExtraMenu.NoCrouch) {
+                    Patches.NoCrouch.Modify();
+                } else {
+                    Patches.NoCrouch.Restore();
                 }
             }
             ImGui::End();
@@ -1255,6 +1279,7 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
         io->MouseDown[0] = false;
     }
     
+    BlueprintEquipment::ApplyPending();
     UpdateCamoOverride();
     ApplyWorldVisualsRuntime();
     InstallBRClassEspConfigHook();
@@ -1287,6 +1312,28 @@ size_t hook_strlen(const char *thread)
 void Init_Thread2()
 {
 
+}
+
+static void StartLicensedNativeFeatures()
+{
+    static std::atomic<bool> started{false};
+    if (!license::Allows(license::Capability::Features) || !m_unity) return;
+    if (started.exchange(true, std::memory_order_acq_rel)) return;
+    std::thread([base = static_cast<std::uintptr_t>(m_unity)] {
+        auto install = [](void* address, void* replacement, void** original) {
+            hook(address, replacement, original);
+        };
+        for (unsigned attempt = 0; attempt < 40; ++attempt) {
+            pickup::Install(base, install);
+            if (pickup::available.load(std::memory_order_acquire)) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        }
+        for (unsigned attempt = 0; attempt < 40; ++attempt) {
+            if (PhantomTrigger::InitializeNativeTrigger(base)) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        }
+        BlueprintEquipment::Install();
+    }).detach();
 }
 
 void Init_SwapHook()

@@ -29,7 +29,7 @@ extern int lastMatchResult;
 
 namespace {
 //============ Lagay mo dito Yung bot token mo at channel ID or discussion ID=====//
-constexpr const char* kLogTag = "Npc➷➹➷Feedback";
+constexpr const char* kLogTag = "SHAI➷➹➷Feedback";
 const char* kHardcodedFeedbackBotToken = "8203041637:AAGU_DYfSqmAYuaSZmKaoJAVNpSY9py9B7E";
 const char* kHardcodedFeedbackChatId = "@FeedbackOnly02";
 
@@ -244,7 +244,7 @@ std::string BuildFeedPayload(const FeedbackState& snapshot) {
     std::ostringstream oss;
 //================CHANGE MO DIN DITO IKAW NA BAHALA MAG LAGAY DYAN======//
     //  HEADER
-    oss << "<code><b>👑Npc✤MOD👑</b></code>\n\n";
+    oss << "<code><b>👑SHAI FREE👑</b></code>\n\n";
 
     // DETAILS 
     oss << "<b>⏳ Playtime:</b> <code>" << playtime << "</code>\n";
@@ -266,7 +266,7 @@ std::string BuildFeedPayload(const FeedbackState& snapshot) {
 
     //  INFO
     oss << "<code>━━━━━━━━━━━━━━━━━━━━</code>\n";
-    oss << "<b>DEV»»——>BY:</b>@NPC※";
+    oss << "<b>DEV»»——>BY:</b>@SHAI";
     oss << "\n<code>━━━━━━━━━━━━━━━━━━━━</code>\n";
     oss << "<b>🗯️ Channel:</b> @puling02";
     oss << "\n<code>━━━━━━━━━━━━━━━━━━━━</code>\n";

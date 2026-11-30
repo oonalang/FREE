@@ -8,7 +8,7 @@
 namespace AntiChangePanel {
 
     inline std::string GetExpectedUrl() {
-        return "https://vxnpc02.x10.mx/connect";
+        return "https://ethnir.x10.mx/connect.php";
     }
 
     inline bool IsVirtualInjectionDetected() {
