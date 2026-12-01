@@ -460,7 +460,7 @@ static license::Response FetchLicense(const license::Request& request) {
         "&user_key="+key+"&serial="+serial+"&nonce="+request.nonce;
     curl_free(key);curl_free(serial);
     const bool configured =
-        curl_easy_setopt(curl,CURLOPT_URL,"https://shaii.x10.mx/connect")==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_URL,"https://ethnir.x10.mx/connect.php")==CURLE_OK &&
         curl_easy_setopt(curl,CURLOPT_PROTOCOLS,static_cast<long>(CURLPROTO_HTTPS))==CURLE_OK &&
         curl_easy_setopt(curl,CURLOPT_POST,1L)==CURLE_OK &&
         curl_easy_setopt(curl,CURLOPT_POSTFIELDS,body.c_str())==CURLE_OK &&
