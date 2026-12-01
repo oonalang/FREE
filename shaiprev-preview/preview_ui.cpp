@@ -150,6 +150,5 @@ void draw_ui(float, int, int) {
 #undef OBFUSCATE
     }
     ImGui::PopStyleVar();
-    ImGui::GetForegroundDrawList()->AddText(ImVec2(8,8), IM_COL32(240,180,80,255), "FREE UI | offline preview");
 }
 }
