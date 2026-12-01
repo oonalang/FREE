@@ -1,5 +1,11 @@
+#ifdef SHAIPREV_OFFLINE_UI
+ImGui::SetNextWindowPos(showKeyboard ? ImVec2(viewportCenter.x, 0.0f) : viewportCenter,
+    ImGuiCond_Always, ImVec2(0.5f, showKeyboard ? 0.0f : 0.5f));
+ImGui::SetNextWindowSize(ImVec2(540, 330), ImGuiCond_Always);
+#else
 ImGui::SetNextWindowPos(viewportCenter, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 ImGui::SetNextWindowSize(ImVec2(630, 400), ImGuiCond_Always);
+#endif
 ImGui::SetNextWindowBgAlpha(0.0f);
 
 if (ImGui::Begin(OBFUSCATE("Login Menu"), nullptr, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse))
@@ -165,17 +171,7 @@ if (ImGui::Begin(OBFUSCATE("Login Menu"), nullptr, ImGuiWindowFlags_NoBackground
         }
         else
         {
-            err = Login(s);
-            if (err == "OK")
-            {
-                showKeyboard = false;
-                strncpy(logintext, s, sizeof(logintext) - 1);
-                logintext[sizeof(logintext) - 1] = '\0';
-                SaveLoginTextToFile(s);
-                g_LoginTextLoaded = true;
-                err.clear();
-                ui_loading::Start(7.0f);
-            }
+            handleFreeAuthenticate();
         }
     }
     if (F50) ImGui::PopFont();
@@ -229,6 +225,12 @@ if (ImGui::Begin(OBFUSCATE("Login Menu"), nullptr, ImGuiWindowFlags_NoBackground
             err = "Open ethnir.x10.mx/account.php in your browser.";
     }
 
+#ifdef SHAIPREV_OFFLINE_UI
+    if (showKeyboard) {
+        ImGui::SetCursorPos(ImVec2(430, 14));
+        if (ImGui::Button("DONE", ImVec2(86, 36))) showKeyboard = false;
+    }
+#endif
     if (showKeyboard)
         RenderVirtualKeyboard("##VirtualKeyboardLogin", s, sizeof(s), &showKeyboard);
 }
