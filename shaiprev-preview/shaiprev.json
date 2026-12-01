@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "standalone": true,
+  "build": "imgui",
+  "sources": [
+    "preview_ui.cpp"
+  ],
+  "include_dirs": [
+    ".",
+    "../src/main/jni"
+  ],
+  "imgui_dir": "../src/main/jni/ImGui",
+  "lifecycle": true
+}
