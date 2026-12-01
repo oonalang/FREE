@@ -273,6 +273,68 @@ std::string getClipboard() {
 
 
 
+enum class LicensePortalPage { FreeKey, Account };
+
+inline bool OpenLicensePortal(LicensePortalPage page) {
+    if (!jvm) return false;
+    const char* url = page == LicensePortalPage::FreeKey
+        ? "https://ethnir.x10.mx/get-key.php"
+        : "https://ethnir.x10.mx/account.php";
+    JNIEnv* env = nullptr;
+    const jint state = jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+    const bool attached = state == JNI_EDETACHED;
+    if (attached && jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) return false;
+    if (!attached && state != JNI_OK) return false;
+    if (!env) { if (attached) jvm->DetachCurrentThread(); return false; }
+    if (env->ExceptionCheck()) {
+        if (attached) jvm->DetachCurrentThread();
+        return false;
+    }
+    if (env->PushLocalFrame(24) < 0) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (attached) jvm->DetachCurrentThread();
+        return false;
+    }
+    const bool opened = [&]() -> bool {
+        const auto thread = env->FindClass("android/app/ActivityThread");
+        if (!thread || env->ExceptionCheck()) return false;
+        const auto currentApplication = env->GetStaticMethodID(thread, "currentApplication", "()Landroid/app/Application;");
+        if (!currentApplication || env->ExceptionCheck()) return false;
+        const auto application = env->CallStaticObjectMethod(thread, currentApplication);
+        if (!application || env->ExceptionCheck()) return false;
+        const auto uriClass = env->FindClass("android/net/Uri");
+        if (!uriClass || env->ExceptionCheck()) return false;
+        const auto parse = env->GetStaticMethodID(uriClass, "parse", "(Ljava/lang/String;)Landroid/net/Uri;");
+        if (!parse || env->ExceptionCheck()) return false;
+        const auto address = env->NewStringUTF(url);
+        if (!address || env->ExceptionCheck()) return false;
+        const auto uri = env->CallStaticObjectMethod(uriClass, parse, address);
+        if (!uri || env->ExceptionCheck()) return false;
+        const auto intentClass = env->FindClass("android/content/Intent");
+        if (!intentClass || env->ExceptionCheck()) return false;
+        const auto construct = env->GetMethodID(intentClass, "<init>", "(Ljava/lang/String;Landroid/net/Uri;)V");
+        if (!construct || env->ExceptionCheck()) return false;
+        const auto action = env->NewStringUTF("android.intent.action.VIEW");
+        if (!action || env->ExceptionCheck()) return false;
+        const auto intent = env->NewObject(intentClass, construct, action, uri);
+        if (!intent || env->ExceptionCheck()) return false;
+        const auto flags = env->GetMethodID(intentClass, "addFlags", "(I)Landroid/content/Intent;");
+        if (!flags || env->ExceptionCheck()) return false;
+        env->CallObjectMethod(intent, flags, static_cast<jint>(0x10000000));
+        if (env->ExceptionCheck()) return false;
+        const auto context = env->FindClass("android/content/Context");
+        if (!context || env->ExceptionCheck()) return false;
+        const auto start = env->GetMethodID(context, "startActivity", "(Landroid/content/Intent;)V");
+        if (!start || env->ExceptionCheck()) return false;
+        env->CallVoidMethod(application, start, intent);
+        return !env->ExceptionCheck();
+    }();
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->PopLocalFrame(nullptr);
+    if (attached) jvm->DetachCurrentThread();
+    return opened;
+}
+
 static bool BuildLicenseSerial(const char *userKey, std::string &serial) {
     if (!jvm || !userKey) return false;
     JNIEnv *env = nullptr;

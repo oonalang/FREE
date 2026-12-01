@@ -523,9 +523,9 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                 const float utilityW = (login_size.x - 48.0f - utilityGap) * 0.5f;
                 const float utilityH = 42.0f;
 
-                auto drawUtilityButton = [&](const char* label, float x) -> bool
+                auto drawUtilityButton = [&](const char* label, float x, float y, float height) -> bool
                 {
-                    ImGui::SetCursorPos(ImVec2(x, utilityY));
+                    ImGui::SetCursorPos(ImVec2(x, y));
                     ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 255));
                     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(40, 10, 12, 255));
                     ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(60, 15, 18, 255));
@@ -535,7 +535,7 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
 
                     if (F50) ImGui::PushFont(F50);
-                    bool clicked = ImGui::Button(label, ImVec2(utilityW, utilityH));
+                    bool clicked = ImGui::Button(label, ImVec2(utilityW, height));
                     if (F50) ImGui::PopFont();
 
                     ImGui::PopStyleVar(2);
@@ -544,7 +544,7 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                 };
 
 
-                if (drawUtilityButton("LOAD", 24.0f + utilityW + utilityGap))
+                if (drawUtilityButton("LOAD", 24.0f + utilityW + utilityGap, utilityY, utilityH))
                 {
                     if (LoadTextFromFile() && logintext[0] != '\0')
                     {
@@ -597,7 +597,7 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     }
                 }
                 if (F50) ImGui::PopFont();
-                                if (drawUtilityButton("PASTE", 24.0f))
+                                if (drawUtilityButton("PASTE", 24.0f, utilityY, utilityH))
                 {
                     auto key = getClipboard();
                     strncpy(s, key.c_str(), sizeof(s) - 1);
@@ -623,7 +623,7 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     draw->AddText(
                         pos + ImVec2(24.0f, 255.0f),
                         IM_COL32(118, 132, 150, 210),
-                        "Use your authorized access key to continue."
+                        "Get a free 10-hour key from the portal."
                     );
                 }
 
@@ -634,11 +634,18 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     1.0f
                 );
 
-                draw->AddText(
-                    pos + ImVec2(24.0f, 296.0f),
-                    IM_COL32(102, 116, 134, 190),
-                    "Secure access  •  Local cache"
-                );
+                if (drawUtilityButton("GET FREE KEY", 24.0f, 291.0f, 30.0f))
+                {
+                    showKeyboard = false;
+                    if (!OpenLicensePortal(LicensePortalPage::FreeKey))
+                        err = "Open ethnir.x10.mx/get-key.php in your browser.";
+                }
+                if (drawUtilityButton("MANAGE DEVICE", 24.0f + utilityW + utilityGap, 291.0f, 30.0f))
+                {
+                    showKeyboard = false;
+                    if (!OpenLicensePortal(LicensePortalPage::Account))
+                        err = "Open ethnir.x10.mx/account.php in your browser.";
+                }
 
                 if (showKeyboard)
                     RenderVirtualKeyboard("##VirtualKeyboardLogin", s, sizeof(s), &showKeyboard);
