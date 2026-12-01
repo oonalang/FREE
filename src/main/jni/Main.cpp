@@ -426,9 +426,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                 ImDrawList* draw = ImGui::GetWindowDrawList();
                 const ImVec2 login_size = ImVec2(540.0f, 330.0f);
 
-                // Compact authentication panel inspired by the supplied reference:
-                // dark translucent card, thin border, key icon/title, key field,
-                // two utility buttons, primary authenticate button, and error line.
                 draw->AddRectFilled(
                     pos,
                     pos + login_size,
@@ -444,7 +441,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     1.0f
                 );
 
-                // Subtle top highlight.
                 draw->AddRectFilled(
                     pos + ImVec2(1.0f, 1.0f),
                     pos + ImVec2(login_size.x - 1.0f, 5.0f),
@@ -452,7 +448,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     10.0f
                 );
 
-                // Header icon and title.
                 const ImVec2 iconCenter = pos + ImVec2(31.0f, 31.0f);
                 draw->AddCircleFilled(iconCenter, 13.0f, IM_COL32(220, 40, 55, 50), 24);
                 draw->AddCircle(iconCenter, 13.0f, IM_COL32(240, 55, 70, 210), 24, 1.0f);
@@ -478,7 +473,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     1.0f
                 );
 
-                // Key input.
                 const float inputX = 24.0f;
                 const float inputY = 72.0f;
                 const float inputW = login_size.x - 48.0f;
@@ -517,7 +511,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                 ImGui::PopStyleVar(2);
                 ImGui::PopStyleColor(6);
 
-                // Utility buttons: PASTE + LOAD CACHED.
                 const float utilityY = 132.0f;
                 const float utilityGap = 12.0f;
                 const float utilityW = (login_size.x - 48.0f - utilityGap) * 0.5f;
@@ -559,7 +552,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     }
                 }
 
-                // Primary authentication button.
                 const float authX = 24.0f;
                 const float authY = 190.0f;
                 const float authW = login_size.x - 48.0f;
@@ -609,7 +601,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                 ImGui::PopStyleVar(2);
                 ImGui::PopStyleColor(5);
 
-                // Error/status line.
                 if (!err.empty() && err != "OK")
                 {
                     draw->AddText(
@@ -708,7 +699,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     const ImVec2 runtimeWindowPos = ImGui::GetWindowPos();
                     ImDrawList *runtimeDrawList = ImGui::GetWindowDrawList();
 
-                    // Animated RGB/rainbow glow border around the complete menu.
                     {
                         const float borderPad = 3.0f;
                         const float borderRounding = 14.0f;
@@ -718,7 +708,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                         const ImVec2 borderMin(runtimeWindowPos.x + borderPad, runtimeWindowPos.y + borderPad);
                         const ImVec2 borderMax(runtimeWindowPos.x + runtimeWindowSize.x - borderPad, runtimeWindowPos.y + runtimeWindowSize.y - borderPad);
 
-                        // Soft outer glow layers.
                         for (int layer = 4; layer >= 1; --layer) {
                             const float expand = glowRadius * ((float)layer / 4.0f);
                             const float alpha = 0.045f * (5.0f - (float)layer);
@@ -757,7 +746,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                             }
                         }
 
-                        // Crisp animated rainbow edge.
                         const int segments = 128;
                         for (int i = 0; i < segments; ++i) {
                             const float t0 = (float)i / (float)segments;
@@ -816,7 +804,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     runtimeState.page = ImClamp(runtimeState.page, 1, 6);
                     runtimeState.activeTab = ImClamp(runtimeState.activeTab, 1, 6);
 
-                    // Single compact header matching the supplied reference image.
                     runtimeDrawList->AddRectFilled(headerMin, headerMax, IM_COL32(7, 10, 20, 236), 11.0f);
                     runtimeDrawList->AddRect(headerMin, headerMax, main_runtime_theme::GetAccentTintU32(0.70f, 0.70f), 11.0f, 0, 1.0f);
 
@@ -844,7 +831,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
                     const ImVec2 subtitlePos(headerMin.x + 57.0f, headerMin.y + 38.0f);
                     runtimeDrawList->AddText(runtimeTitleFont, 10.0f, subtitlePos, IM_COL32(135, 143, 165, 220), "PLAY SMART  |  STAY AHEAD");
 
-                    // Keep the existing hue control functional, but place it inside the header.
                     const ImVec2 trackMin(headerMin.x + headerMainWidth * 0.58f, headerMin.y + 28.0f);
                     const ImVec2 trackMax(headerMax.x - 18.0f, trackMin.y + 8.0f);
                     ImGui::SetCursorScreenPos(ImVec2(trackMin.x - 4.0f, trackMin.y - 7.0f));
@@ -935,8 +921,6 @@ EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
 
                         if (runtimeState.activeTab == 1)
                         {
-                            // ESP page redesigned to match the supplied reference. All existing
-                            // feature/config pointers remain unchanged; this block only changes presentation.
                             const float espGap = 8.0f;
                             const float espAvailW = ImMax(1.0f, contentRegion.x - espGap * 2.0f);
                             const float espSettingsW = ImFloor(espAvailW * 0.40f);

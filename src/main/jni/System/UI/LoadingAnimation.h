@@ -229,8 +229,7 @@ inline bool RenderWindow(ImTextureID /*backgroundTexture*/ = nullptr) {
     ImFont* fontTitle = F50                 ? F50                 : ImGui::GetFont();
     ImFont* fontBody  = font::inter_semibold? font::inter_semibold: ImGui::GetFont();
 
-    // ── Colors (SHAI red HUD theme) ────────────────────────
-    const ImVec4 acV  = ImVec4(0.93f, 0.035f, 0.12f, 1.0f);              // SHAI red accent
+    const ImVec4 acV  = ImVec4(0.93f, 0.035f, 0.12f, 1.0f);
     const ImU32  acC  = ImGui::GetColorU32(acV);
     const ImU32  acSoft = ImGui::GetColorU32(ImVec4(acV.x, acV.y, acV.z, 0.45f));
     const ImU32  acGlow = ImGui::GetColorU32(ImVec4(acV.x, acV.y, acV.z, 0.18f));
@@ -238,7 +237,6 @@ inline bool RenderWindow(ImTextureID /*backgroundTexture*/ = nullptr) {
     const ImU32  white  = IM_COL32(220, 238, 255, 255);
     const ImU32  textMuted = IM_COL32(100, 160, 220, 200);
 
-    // ── SHAI red HUD frame ────────────────────────────────────────────────────
     const ImU32 hudRed = IM_COL32(238, 24, 52, 235);
     const ImU32 hudRedDim = IM_COL32(238, 24, 52, 90);
     const ImU32 hudBlack = IM_COL32(7, 5, 9, 245);
@@ -341,7 +339,6 @@ inline bool RenderWindow(ImTextureID /*backgroundTexture*/ = nullptr) {
         draw->AddCircleFilled(ImVec2(cx, cy), baseR * 1.15f,
             IM_COL32(10, 4, 7, 245), 80);
 
-        // ── 2. Static dim rings (like the reference image concentric rings) ──
         const float ringRadii[] = { baseR * 0.28f, baseR * 0.52f, baseR * 0.75f, baseR * 1.00f };
         const int   ringSegs[]  = { 5, 8, 10, 14 };  // dots per ring
         const float ringSpeeds[]= { 1.8f, -1.2f, 0.9f, -0.6f }; // rotation speeds (neg = reverse)
@@ -401,7 +398,6 @@ inline bool RenderWindow(ImTextureID /*backgroundTexture*/ = nullptr) {
             }
         }
 
-        // ── 3. Hexagon / node decorations (outer area, like reference image) ─
         {
             const float hexR  = baseR * 0.22f;
             const float nodeAngles[] = { 0.3f, 1.1f, 2.0f, 2.9f, 4.0f, 5.1f };
