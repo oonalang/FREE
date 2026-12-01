@@ -459,21 +459,27 @@ static license::Response FetchLicense(const license::Request& request) {
     const std::string body=std::string("protocol=2&game=CODMGR&build=")+license::build+
         "&user_key="+key+"&serial="+serial+"&nonce="+request.nonce;
     curl_free(key);curl_free(serial);
-    curl_easy_setopt(curl,CURLOPT_URL,"https://ethnir.x10.mx/connect.php");
-    curl_easy_setopt(curl,CURLOPT_PROTOCOLS,CURLPROTO_HTTPS);
-    curl_easy_setopt(curl,CURLOPT_POST,1L);
-    curl_easy_setopt(curl,CURLOPT_POSTFIELDS,body.c_str());
-    curl_easy_setopt(curl,CURLOPT_POSTFIELDSIZE,static_cast<long>(body.size()));
-    curl_easy_setopt(curl,CURLOPT_HTTPHEADER,headers);
-    curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,WriteMemoryCallback);
-    curl_easy_setopt(curl,CURLOPT_WRITEDATA,&chunk);
-    curl_easy_setopt(curl,CURLOPT_SSL_VERIFYPEER,1L);
-    curl_easy_setopt(curl,CURLOPT_SSL_VERIFYHOST,2L);
-    curl_easy_setopt(curl,CURLOPT_SSL_CTX_FUNCTION,LoadAndroidTrustStore);
-    curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,10L);
-    curl_easy_setopt(curl,CURLOPT_TIMEOUT,25L);
-    curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L);
-    curl_easy_setopt(curl,CURLOPT_FOLLOWLOCATION,0L);
+    const bool configured =
+        curl_easy_setopt(curl,CURLOPT_URL,"https://ethnir.x10.mx/connect.php")==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_PROTOCOLS,static_cast<long>(CURLPROTO_HTTPS))==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_POST,1L)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_POSTFIELDS,body.c_str())==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_POSTFIELDSIZE,static_cast<long>(body.size()))==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_HTTPHEADER,headers)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,WriteMemoryCallback)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_WRITEDATA,&chunk)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_SSL_VERIFYPEER,1L)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_SSL_VERIFYHOST,2L)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_SSL_CTX_FUNCTION,LoadAndroidTrustStore)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,10L)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_TIMEOUT,25L)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L)==CURLE_OK &&
+        curl_easy_setopt(curl,CURLOPT_FOLLOWLOCATION,0L)==CURLE_OK;
+    if(!configured) {
+        response.error="Unable to configure secure license connection";
+        curl_slist_free_all(headers);curl_easy_cleanup(curl);free(chunk.memory);
+        return response;
+    }
     const auto result=curl_easy_perform(curl);
     long status=0;curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&status);
     if(result!=CURLE_OK||status>=500) {
