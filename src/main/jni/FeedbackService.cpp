@@ -5,6 +5,7 @@
 #include <sys/system_properties.h>
 #include <android/log.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cctype>
@@ -130,34 +131,87 @@ bool CaptureFeedbackScreenshotJPG(const std::string& savePath, std::string* erro
     GLint viewport[4] = {0, 0, 0, 0};
     glGetIntegerv(GL_VIEWPORT, viewport);
 
-    int width = viewport[2];
-    int height = viewport[3];
-    if (width <= 0 || height <= 0) {
+    const int width = viewport[2];
+    const int height = viewport[3];
+    if (width <= 0 || height <= 0 || width > 4096 || height > 4096) {
         if (errorOut) *errorOut = "Invalid viewport size";
         return false;
     }
 
-    std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    const size_t count = static_cast<size_t>(width) * static_cast<size_t>(height);
+    std::vector<unsigned char> pixels(count * 4u);
+
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glFinish(); 
+    glFinish();
     glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-    
     if (glGetError() != GL_NO_ERROR) {
         if (errorOut) *errorOut = "glReadPixels failed";
         return false;
     }
 
-    std::vector<unsigned char> flipped(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
-    for (int y = 0; y < height; y++) {
-        memcpy(&flipped[y * width * 4], &pixels[(height - y - 1) * width * 4], width * 4);
+    const int radius = std::min(48, std::max(12, std::min(width, height) / 18));
+    std::vector<unsigned char> horizontal(count * 3u);
+    std::vector<unsigned char> blurred(count * 3u);
+
+    for (int y = 0; y < height; ++y) {
+        const size_t offset = static_cast<size_t>(y) * width;
+        const unsigned char* row = pixels.data() + offset * 4u;
+        int sum[3] = {0, 0, 0};
+        for (int k = 0; k < width && k <= radius; ++k) {
+            for (int c = 0; c < 3; ++c) sum[c] += row[k * 4 + c];
+        }
+        for (int x = 0; x < width; ++x) {
+            const int left = std::max(0, x - radius);
+            const int right = std::min(width - 1, x + radius);
+            const int n = right - left + 1;
+            unsigned char* target = horizontal.data() + (offset + x) * 3u;
+            for (int c = 0; c < 3; ++c) target[c] = static_cast<unsigned char>(sum[c] / n);
+
+            const int remove = x - radius;
+            const int add = x + radius + 1;
+            if (remove >= 0) {
+                for (int c = 0; c < 3; ++c) sum[c] -= row[remove * 4 + c];
+            }
+            if (add < width) {
+                for (int c = 0; c < 3; ++c) sum[c] += row[add * 4 + c];
+            }
+        }
     }
 
+    for (int x = 0; x < width; ++x) {
+        int sum[3] = {0, 0, 0};
+        for (int k = 0; k < height && k <= radius; ++k) {
+            const unsigned char* source = horizontal.data() +
+                (static_cast<size_t>(k) * width + x) * 3u;
+            for (int c = 0; c < 3; ++c) sum[c] += source[c];
+        }
+        for (int y = 0; y < height; ++y) {
+            const int top = std::max(0, y - radius);
+            const int bottom = std::min(height - 1, y + radius);
+            const int n = bottom - top + 1;
+            unsigned char* target = blurred.data() +
+                (static_cast<size_t>(height - 1 - y) * width + x) * 3u;
+            for (int c = 0; c < 3; ++c) target[c] = static_cast<unsigned char>(sum[c] / n);
 
-    if (!stbi_write_jpg(savePath.c_str(), width, height, 4, flipped.data(), 80)) {
+            const int remove = y - radius;
+            const int add = y + radius + 1;
+            if (remove >= 0) {
+                const unsigned char* oldRow = horizontal.data() +
+                    (static_cast<size_t>(remove) * width + x) * 3u;
+                for (int c = 0; c < 3; ++c) sum[c] -= oldRow[c];
+            }
+            if (add < height) {
+                const unsigned char* newRow = horizontal.data() +
+                    (static_cast<size_t>(add) * width + x) * 3u;
+                for (int c = 0; c < 3; ++c) sum[c] += newRow[c];
+            }
+        }
+    }
+
+    if (!stbi_write_jpg(savePath.c_str(), width, height, 3, blurred.data(), 80)) {
         if (errorOut) *errorOut = "stbi_write_jpg failed to save";
         return false;
     }
-
     return true;
 }
 
@@ -266,9 +320,9 @@ std::string BuildFeedPayload(const FeedbackState& snapshot) {
 
     //  INFO
     oss << "<code>━━━━━━━━━━━━━━━━━━━━</code>\n";
-    oss << "<b>DEV»»——>BY:</b>@SHAI";
+    oss << "<b>DEV»»——>BY:</b> @Revenant_Shai";
     oss << "\n<code>━━━━━━━━━━━━━━━━━━━━</code>\n";
-    oss << "<b>🗯️ Channel:</b> @puling02";
+    oss << "<b>🗯️ Channel:</b> @Shaimainch";
     oss << "\n<code>━━━━━━━━━━━━━━━━━━━━</code>\n";
     
 
